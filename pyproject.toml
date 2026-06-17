@@ -1,0 +1,10 @@
+[project]
+name = "estagio-b2bflow"
+version = "0.1.0"
+description = "Integracao Python com Supabase e Z-API para envio de mensagens personalizadas."
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv",
+    "requests",
+    "supabase",
+]
