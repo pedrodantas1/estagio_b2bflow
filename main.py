@@ -1,9 +1,13 @@
+import logging
 import os
 from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
 from supabase import create_client
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 REQUIRED_ENV_VARS = [
     "SUPABASE_URL",
@@ -13,8 +17,6 @@ REQUIRED_ENV_VARS = [
     "ZAPI_CLIENT_TOKEN",
 ]
 
-TEST_PHONE = "5579998840645"
-TEST_MESSAGE = "Olá, Teste. Tudo bem com você?"
 ZAPI_SEND_TEXT_URL_TEMPLATE = (
     "https://api.z-api.io/instances/{instance_id}/token/{token}/send-text"
 )
@@ -47,6 +49,7 @@ def load_config():
 
 
 def get_contacts(config):
+    logger.info("Buscando contatos no Supabase.")
     supabase = create_client(config["SUPABASE_URL"], config["SUPABASE_KEY"])
 
     try:
@@ -56,6 +59,7 @@ def get_contacts(config):
     except Exception as error:
         raise RuntimeError(f"Erro ao buscar contatos no Supabase: {error}") from error
 
+    logger.info(f"{len(response.data)} contato(s) encontrado(s).")
     return response.data
 
 
@@ -78,6 +82,7 @@ def send_message(phone, message, zapi_url, client_token):
     }
 
     try:
+        logger.info(f"Enviando mensagem para {phone}.")
         response = requests.post(zapi_url, headers=headers, json=payload, timeout=30)
         response.raise_for_status()
     except requests.RequestException as error:
@@ -88,15 +93,40 @@ def send_message(phone, message, zapi_url, client_token):
             f"Status: {status_code}. Resposta: {response_text}"
         ) from error
 
-    print(f"Mensagem enviada com sucesso para {phone}.")
+    logger.info(f"Mensagem enviada com sucesso para {phone}.")
     return response.json()
 
 
+def build_message(contact_name):
+    return f"Olá, {contact_name}. Tudo bem com você?"
+
+
 def main():
+    logger.info("Iniciando fluxo de envio.")
     config = load_config()
     contacts = get_contacts(config)
     zapi_url = build_zapi_url(config)
-    send_message(TEST_PHONE, TEST_MESSAGE, zapi_url, config["ZAPI_CLIENT_TOKEN"])
+
+    if not contacts:
+        logger.info("Nenhum contato encontrado para envio.")
+        return
+
+    for contact in contacts:
+        name = contact.get("nome")
+        phone = contact.get("telefone")
+
+        if not name or not phone:
+            logger.error(f"Contato ignorado por falta de nome ou telefone: {contact}")
+            continue
+
+        message = build_message(name)
+
+        try:
+            send_message(phone, message, zapi_url, config["ZAPI_CLIENT_TOKEN"])
+        except RuntimeError as error:
+            logger.error(f"Falha ao enviar mensagem para {phone}: {error}")
+
+    logger.info("Fluxo de envio finalizado.")
 
 
 if __name__ == "__main__":
