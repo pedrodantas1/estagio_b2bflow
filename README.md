@@ -1,10 +1,16 @@
-# Integração Supabase + Z-API
+# Integração Python + Supabase + Z-API
 
 Projeto em Python que lê até 3 contatos cadastrados no Supabase e envia uma mensagem personalizada via Z-API.
 
-## Tabela no Supabase
+A mensagem enviada para cada contato segue este formato:
 
-Crie a tabela `contatos` no SQL Editor do Supabase:
+```text
+Olá, <nome_contato>. Tudo bem com você?
+```
+
+## 1. Criar a tabela no Supabase
+
+No painel do Supabase, abra o SQL Editor e rode:
 
 ```sql
 create table contatos (
@@ -15,20 +21,20 @@ create table contatos (
 );
 ```
 
-Exemplo de contatos para teste:
+Depois, cadastre contatos de teste:
 
 ```sql
 insert into contatos (nome, telefone) values
-('Pedro', '5579998121314'),
-('Maria', '5585988888888'),
-('Joao', '5585977777777');
+('Pedro', '5511999990001'),
+('Maria', '5511999990002'),
+('Joao', '5511999990003');
 ```
 
 O campo `telefone` deve usar formato internacional, sem `+`, espaços ou traços.
 
-## Variáveis de Ambiente
+## 2. Configurar o `.env`
 
-Crie um arquivo `.env` na raiz do projeto usando o `.env.example` como base:
+Na raiz do projeto, crie um arquivo `.env` baseado no `.env.example`:
 
 ```env
 SUPABASE_URL=https://seu-projeto.supabase.co
@@ -40,7 +46,7 @@ ZAPI_CLIENT_TOKEN=seu_client_token_zapi
 
 Não publique o arquivo `.env` no GitHub.
 
-## Como Rodar
+## 3. Instalar o `uv`
 
 Se ainda não tiver o `uv` instalado, instale de acordo com seu sistema:
 
@@ -56,16 +62,20 @@ Linux/macOS:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Instale e sincronize as dependências com `uv`:
+## 4. Instalar dependências
+
+Na pasta do projeto, rode:
 
 ```bash
 uv sync
 ```
 
-Execute o script:
+## 5. Rodar o projeto
+
+Execute:
 
 ```bash
 uv run python main.py
 ```
 
-O script busca até 3 contatos na tabela `contatos` e envia a mensagem personalizada para cada telefone encontrado.
+O script busca até 3 contatos na tabela `contatos` e envia uma mensagem para cada telefone encontrado.
